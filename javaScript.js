@@ -3,6 +3,10 @@ var minute = document.getElementById("minute");
 var second = document.getElementById("second");
 var display = document.getElementById("display");
 
+// In-memory cache for alarms to avoid frequent localStorage reads and JSON.parse calls.
+// This significantly improves performance in the 1s interval loop in setTime().
+let alarmsCache = [];
+
 const audio = new Audio("media/audio.mp3");
 audio.loop = true;
 
@@ -20,22 +24,18 @@ var setTime = () => {
     m = d.getMinutes();
     s = d.getSeconds();
     // here matching, if any alarm time is matching with current time or not?
-    for (let i = 0; i < localStorage.length; i++) {
-
-        var pass = localStorage.getItem(localStorage.key(i));
-        if (pass !== 'W' && pass !== 'F') {  // localStorage is storing data for IMDb also;
-
-            var alarm_object = JSON.parse(pass);
-            var formatTime = alarm_object.time.split(":"); //converting to array of hour / minute / second
-
-            if ((formatTime[0] == h && formatTime[1] == m && formatTime[2] == s) && !alarm_object.completed) {
+    // Using in-memory alarmsCache to avoid localStorage access and JSON.parse in the 1s interval.
+    alarmsCache.forEach((alarm_object) => {
+        if (!alarm_object.completed) {
+            const formatTime = alarm_object.timeArray;
+            if (formatTime[0] == h && formatTime[1] == m && formatTime[2] == s) {
                 audio.play();
                 notify.classList.toggle("off");
                 notify.innerHTML = `Its <b>${h == 12 ? 12 : h % 12} : ${m} : ${s} ${h >= 12 ? "PM" : "AM"}</b> go back to work. <br><span>Hit me to turn off Alarm</span>`;
-                toggleBell_localStorage(localStorage.key(i));  //(line-n0-76)
+                toggleBell_localStorage(alarm_object.time);  //(line-n0-76)
             }
         }
-    }
+    });
     // here updating time in display
     display.innerHTML = ` ${h == 12 ? 12 : h % 12} : ${m} : ${s} ${h >= 12 ? "PM" : "AM"}`
     hour.style.transform = `rotate(${(h == 12 ? 12 : h % 12) * 30 + Math.floor(m / 16) * 6}deg)`;
@@ -48,15 +48,15 @@ function addToAlarmArray(task) {
     const list = document.createElement("li");
     var temp = task.time.split(":"); //convert time to an array
 
-    list.innerHTML = ` 
-    <label for="">${(temp[0] == 12 || temp[0] == 0) ? 12 : temp[0] % 12} : ${temp[1]} : ${temp[2]} ${temp[0] >= 12 ? "PM" : "AM"}</label>  
+    list.innerHTML = `
+    <label for="">${(temp[0] == 12 || temp[0] == 0) ? 12 : temp[0] % 12} : ${temp[1]} : ${temp[2]} ${temp[0] >= 12 ? "PM" : "AM"}</label>
     <i class="bi bi-bell-fill toggle" data-id="${task.time}"></i>
     <i class="bi bi-bell-slash-fill toggle off" data-id="${task.time}"></i>
     <i class="bi bi-trash delete" data-id="${task.time}"></i>
     `    ;
     alarmlist.append(list);
 
-    if (task.completed) {  // since this function is also called from renderList function ,(it can be a completed alarm) 
+    if (task.completed) {  // since this function is also called from renderList function ,(it can be a completed alarm)
         toggleBell_icon(task.time); // (line no- 62)
     }
 }
@@ -82,18 +82,21 @@ function toggleBell_localStorage(KEY) {
     currentTask.completed = !currentTask.completed;
 
     localStorage.setItem(KEY, JSON.stringify(currentTask));//toggle hoke store ho jaega
+    // Sync cache when alarm is toggled.
+    const alarm_object = alarmsCache.find((alarm) => alarm.time === KEY);
+    if (alarm_object) {
+        alarm_object.completed = currentTask.completed;
+    }
     toggleBell_icon(KEY);                                       //(line-no-62)
 }
 
 //********************* Render List **********************************
 function renderList() {
     alarmlist.innerHTML = '';
-    for (let i = 0; i < localStorage.length; i++) {
-        var pass = localStorage.getItem(localStorage.key(i));
-        if (pass !== 'W' && pass !== 'F') {  // localStorage is storing data for IMDb also;
-            addToAlarmArray(JSON.parse(pass));  //(line-no-43) 
-        }
-    }
+    // Use cache to avoid repeated JSON parsing for every item in localStorage.
+    alarmsCache.forEach((alarm_object) => {
+        addToAlarmArray(alarm_object);
+    });
 }
 //********************** handle delete and on/off *************
 function handleClickListener(event) {
@@ -101,6 +104,8 @@ function handleClickListener(event) {
 
     if (target.classList.contains('delete')) {
         localStorage.removeItem(target.dataset.id);
+        // Sync cache when alarm is deleted.
+        alarmsCache = alarmsCache.filter((alarm) => alarm.time !== target.dataset.id);
         console.log("Alarm Has Been Successfully Deleted");
         renderList();                                         //(line-no-86)
         return;
@@ -117,6 +122,9 @@ function check_validity(task) {
 
     if (localStorage.getItem(task.time) == null) {
         localStorage.setItem(task.time, JSON.stringify(task));
+        // Also update cache with the new alarm.
+        task.timeArray = task.time.split(":").map(Number);
+        alarmsCache.push(task);
         addToAlarmArray(task);                                      //(line-no-43)
         console.log("Alarm Has Been Added Successfully ");
     } else {
@@ -160,10 +168,15 @@ notify.addEventListener('click', () => {
 // initialising previous saved alarm time*****************************
 function initialising() {
     let n = localStorage.length;
+    alarmsCache = []; // Reset cache to ensure consistency.
     for (let i = n - 1; i >= 0; i--) {
         var pass = localStorage.getItem(localStorage.key(i));
         if (pass !== 'W' && pass !== 'F') {
-            addToAlarmArray(JSON.parse(pass));
+            const alarm_object = JSON.parse(pass);
+            // Pre-calculating timeArray for faster comparison in setTime.
+            alarm_object.timeArray = alarm_object.time.split(":").map(Number);
+            alarmsCache.push(alarm_object);
+            addToAlarmArray(alarm_object);
         } //(line-no-43)
     }
 }

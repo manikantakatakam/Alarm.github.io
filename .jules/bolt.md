@@ -1,0 +1,3 @@
+## 2026-03-01 - [Performance Pattern: Avoid frequent localStorage reads]
+**Learning:** Performing `localStorage.getItem` and `JSON.parse` within high-frequency loops (e.g., `setInterval(..., 1000)`) introduces unnecessary overhead. In this codebase, the alarm-checking loop was parsing all alarms every second.
+**Action:** Implement a synchronized in-memory cache (`alarmsCache`) to store parsed objects. Ensure all CRUD operations (Add, Toggle, Delete, Initialize) update both `localStorage` (for persistence) and the cache (for performance). Pre-calculate properties (like `timeArray`) where possible to avoid redundant computations inside the loop.
