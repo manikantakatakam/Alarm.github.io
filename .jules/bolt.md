@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized alarm checking with in-memory cache
+**Learning:** In the original implementation, the `setTime` function (running every 1000ms) iterated through all `localStorage` items, parsed their JSON content, and split their time string. This resulted in redundant O(N) disk/string operations every second. Implementing a synchronized in-memory cache (`alarmsCache`) with pre-calculated `timeArray` significantly improves the efficiency of the main loop.
+**Action:** Always prefer an in-memory cache for frequently accessed data that is otherwise persisted in slow storage like `localStorage`, especially within high-frequency loops.
