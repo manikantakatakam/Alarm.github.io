@@ -1,0 +1,3 @@
+## 2026-03-20 - Redundant localStorage and DOM queries in high-frequency loops
+**Learning:** Accessing `localStorage` and parsing JSON within a `setInterval(1000)` loop (in `setTime`) creates a significant performance bottleneck, especially as the number of alarms grows. Similarly, using `querySelectorAll` to find and iterate over elements for toggling state (in `toggleBell_icon`) is O(n) when it could be O(1) with targeted selectors.
+**Action:** Implement an in-memory cache (`alarmsCache`) that is synchronized with `localStorage` on every state-changing action. Use attribute selectors (e.g., `document.querySelector('[data-id="..."]')`) to target specific DOM elements directly.
