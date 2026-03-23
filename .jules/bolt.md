@@ -1,0 +1,3 @@
+## 2025-05-15 - In-memory Caching for Frequent Operations
+**Learning:** Frequent `localStorage` access and `JSON.parse` within a 1-second interval (`setInterval`) causes significant performance overhead when many alarms (100+) are set. This blocks the main thread and can lead to UI lag.
+**Action:** Implement a synchronized in-memory cache (`alarmsCache`) and pre-split time strings during cache population to reduce `setTime` execution time from O(N * disk/parse) to O(N memory). Ensure all state-changing functions (`toggleBell_localStorage`, `handleClickListener`, `check_validity`, `initialising`) synchronize the cache via `refreshAlarmsCache`.
