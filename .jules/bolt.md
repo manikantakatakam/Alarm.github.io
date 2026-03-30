@@ -1,0 +1,3 @@
+## 2026-03-30 - Optimized Alarm Matching with In-Memory Cache
+**Learning:** The application was performing `localStorage.getItem`, `JSON.parse`, and string splitting for every stored item every second in a `setInterval` loop. This scales poorly as the number of alarms (or other `localStorage` data) increases. Additionally, the `localStorage` is shared with other data (keys 'W', 'F'), requiring constant filtering.
+**Action:** Implement a synchronized in-memory cache (`alarmsCache`) that stores pre-parsed and pre-split alarm data. Update the cache only when state changes (add/delete/toggle). Use targeted attribute selectors for UI updates instead of global DOM loops.
