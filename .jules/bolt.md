@@ -1,0 +1,3 @@
+## 2025-05-15 - Frequent LocalStorage Access in High-Frequency Loops
+**Learning:** Accessing `localStorage` and performing `JSON.parse` + string splitting within a `setInterval(..., 1000)` loop creates a significant performance bottleneck that scales linearly with the number of stored items. In this app, checking 100 alarms took ~0.87ms per second.
+**Action:** Implement an in-memory synchronized cache (`alarmsCache`) for high-frequency read operations. Use the `window` 'storage' event to maintain multi-tab consistency and pre-process data (like time string splitting) during cache population to minimize per-iteration overhead.
