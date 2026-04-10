@@ -1,0 +1,3 @@
+## 2025-05-14 - localStorage performance bottleneck in setInterval
+**Learning:** Iterating over `localStorage` and calling `JSON.parse` every second in a `setInterval` loop creates a significant performance bottleneck that scales linearly with the number of items in storage. In this codebase, `localStorage` is also used for unrelated data (IMDb integration), exacerbating the issue.
+**Action:** Implement an in-memory cache that is populated once on startup and synchronized on every mutation. Pre-parsing data (like splitting time strings) during cache population further reduces per-tick computation.
