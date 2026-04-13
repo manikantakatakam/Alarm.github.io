@@ -1,0 +1,3 @@
+## 2026-04-13 - [In-memory Cache for setInterval Optimization]
+**Learning:** In applications using `setInterval` for frequent updates (like a clock), accessing `localStorage` and calling `JSON.parse` on every tick is a significant performance bottleneck. This is exacerbated when unrelated data (like IMDb keys 'W' and 'F' mentioned in this codebase) is stored in the same `localStorage`, requiring filtering on every loop.
+**Action:** Implement an in-memory cache (`alarmsCache`) that is populated once at startup and kept in sync with write operations. Pre-splitting and parsing data (like time strings into integer arrays) further reduces per-tick CPU usage. Use the 'storage' event to maintain consistency across multiple browser tabs.
