@@ -1,0 +1,3 @@
+## 2026-04-21 - [O(N^2) localStorage bottleneck in 1Hz loop]
+**Learning:** Accessing `localStorage.key(i)` inside a loop results in O(N^2) complexity because `key(i)` itself typically requires iterating through the keys. Combined with `JSON.parse` in a 1Hz (`setInterval`) loop, this causes severe performance degradation as the number of alarms increases.
+**Action:** Implement an in-memory synchronized cache (`alarmsCache`) that stores pre-parsed and pre-split time components. Use `Object.keys(localStorage)` for one-time initialization and refresh the cache only on data mutations or via the `storage` event for multi-tab consistency.
