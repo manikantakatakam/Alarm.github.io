@@ -1,0 +1,3 @@
+## 2026-04-24 - Optimized Alarm Lookup with In-Memory Cache
+**Learning:** Frequent `localStorage` reads and `JSON.parse` calls within a high-frequency loop (like `setInterval` at 1s) can cause significant performance degradation as the number of stored items increases ($O(N)$ lookup). Implementing an in-memory cache allows for $O(1)$ lookup and drastically reduces execution time.
+**Action:** Use synchronized in-memory caches for data stored in `localStorage` when that data needs to be accessed frequently in performance-critical paths. Always synchronize the cache using actions and the `window` 'storage' event.
