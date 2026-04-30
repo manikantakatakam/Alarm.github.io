@@ -1,0 +1,3 @@
+## 2026-04-30 - O(N) localStorage iteration in 1s interval loop
+**Learning:** Frequent (every second) iteration over `localStorage` combined with `JSON.parse` creates a significant performance bottleneck as the number of stored items increases. Additionally, mocking `localStorage.key(i)` in Node.js benchmarks using `Object.keys()` inside the loop can inadvertently introduce O(N²) complexity.
+**Action:** Implement an in-memory cache (`alarmsCache`) synchronized with `localStorage` for O(1) lookups. In benchmarks, ensure `localStorage` mocks use an efficiently indexed key array to maintain O(N) setup and O(1) key access.
