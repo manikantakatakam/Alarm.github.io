@@ -1,0 +1,3 @@
+## 2025-05-15 - O(1) Alarm Lookup and DOM Optimization
+**Learning:** In high-frequency loops (like a 1s clock interval), O(N) operations involving `localStorage.getItem` and `JSON.parse` create significant CPU overhead as the dataset grows. Implementing an in-memory cache (`alarmsCache`) synchronized with `localStorage` provides a massive performance boost. Additionally, replacing full DOM re-renders (`renderList()`) with targeted element removal (`closest('li').remove()`) and using attribute selectors for UI updates significantly reduces layout thrashing.
+**Action:** Use an in-memory cache for high-frequency lookups and prefer targeted DOM manipulations over full list re-renders. Always normalize cache keys (e.g., zero-padded time strings) to avoid lookup misses.
