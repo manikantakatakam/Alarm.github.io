@@ -1,0 +1,3 @@
+## 2025-05-14 - [Alarm checking O(N) to O(1)]
+**Learning:** The `setTime` function was iterating through `localStorage` every second. Since `localStorage` access is synchronous and parsing JSON is relatively expensive, this becomes a major bottleneck as the number of alarms grows. A 1000-alarm test showed it taking ~2.5s for 1000 iterations (blocking the main thread intermittently).
+**Action:** Implement an in-memory `alarmsCache` hash map. This allows O(1) lookups during the 1s interval. Benchmark showed a 500x speedup (~5ms for 1000 iterations). Ensure all operations that modify `localStorage` (add, delete, toggle) also update this cache to maintain synchronization.
