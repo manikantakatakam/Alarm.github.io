@@ -11,31 +11,44 @@ const alarmlist = document.querySelector(".list");
 const input = document.getElementById("timeInput");
 const notify = document.querySelector(".alarm_on_off")
 
+// In-memory cache for O(1) alarm lookups
+const alarmsCache = new Map();
+
+/**
+ * Normalizes time components or a time string into HH:MM:SS format.
+ * @param {number|string} h - Hour or full time string
+ * @param {number} [m] - Minute
+ * @param {number} [s] - Second
+ * @returns {string} Normalized time string
+ */
+function normalizeTime(h, m, s) {
+    if (typeof h === 'string' && h.includes(':')) {
+        const parts = h.split(':');
+        return parts.map(part => part.padStart(2, '0')).join(':');
+    }
+    return [h, m, s].map(part => String(part).padStart(2, '0')).join(':');
+}
+
 //************** DISPLAY TIME and CHECK FOR ALARM TIME *********************
 
 var setTime = () => {
 
     var d = new Date();
-    h = d.getHours();
-    m = d.getMinutes();
-    s = d.getSeconds();
-    // here matching, if any alarm time is matching with current time or not?
-    for (let i = 0; i < localStorage.length; i++) {
+    let h = d.getHours();
+    let m = d.getMinutes();
+    let s = d.getSeconds();
 
-        var pass = localStorage.getItem(localStorage.key(i));
-        if (pass !== 'W' && pass !== 'F') {  // localStorage is storing data for IMDb also;
+    const currentTimeKey = normalizeTime(h, m, s);
+    const alarm_object = alarmsCache.get(currentTimeKey);
 
-            var alarm_object = JSON.parse(pass);
-            var formatTime = alarm_object.time.split(":"); //converting to array of hour / minute / second
-
-            if ((formatTime[0] == h && formatTime[1] == m && formatTime[2] == s) && !alarm_object.completed) {
-                audio.play();
-                notify.classList.toggle("off");
-                notify.innerHTML = `Its <b>${h == 12 ? 12 : h % 12} : ${m} : ${s} ${h >= 12 ? "PM" : "AM"}</b> go back to work. <br><span>Hit me to turn off Alarm</span>`;
-                toggleBell_localStorage(localStorage.key(i));  //(line-n0-76)
-            }
-        }
+    // O(1) lookup in cache instead of O(N) loop over localStorage
+    if (alarm_object && !alarm_object.completed) {
+        audio.play();
+        notify.classList.toggle("off");
+        notify.innerHTML = `Its <b>${h == 12 ? 12 : h % 12} : ${m} : ${s} ${h >= 12 ? "PM" : "AM"}</b> go back to work. <br><span>Hit me to turn off Alarm</span>`;
+        toggleBell_localStorage(currentTimeKey); //(line-n0-76)
     }
+
     // here updating time in display
     display.innerHTML = ` ${h == 12 ? 12 : h % 12} : ${m} : ${s} ${h >= 12 ? "PM" : "AM"}`
     hour.style.transform = `rotate(${(h == 12 ? 12 : h % 12) * 30 + Math.floor(m / 16) * 6}deg)`;
@@ -48,15 +61,15 @@ function addToAlarmArray(task) {
     const list = document.createElement("li");
     var temp = task.time.split(":"); //convert time to an array
 
-    list.innerHTML = ` 
-    <label for="">${(temp[0] == 12 || temp[0] == 0) ? 12 : temp[0] % 12} : ${temp[1]} : ${temp[2]} ${temp[0] >= 12 ? "PM" : "AM"}</label>  
+    list.innerHTML = `
+    <label for="">${(temp[0] == 12 || temp[0] == 0) ? 12 : temp[0] % 12} : ${temp[1]} : ${temp[2]} ${temp[0] >= 12 ? "PM" : "AM"}</label>
     <i class="bi bi-bell-fill toggle" data-id="${task.time}"></i>
     <i class="bi bi-bell-slash-fill toggle off" data-id="${task.time}"></i>
     <i class="bi bi-trash delete" data-id="${task.time}"></i>
     `    ;
     alarmlist.append(list);
 
-    if (task.completed) {  // since this function is also called from renderList function ,(it can be a completed alarm) 
+    if (task.completed) {  // since this function is also called from renderList function ,(it can be a completed alarm)
         toggleBell_icon(task.time); // (line no- 62)
     }
 }
@@ -77,12 +90,14 @@ function toggleBell_icon(pass) {
 
 //*********************toggle bell inside local storage*******************
 function toggleBell_localStorage(KEY) {
-
-    let currentTask = JSON.parse(localStorage.getItem(KEY));  // custom function returns object (line No-  122)
+    const normalizedKey = normalizeTime(KEY);
+    let currentTask = JSON.parse(localStorage.getItem(normalizedKey));  // custom function returns object (line No-  122)
     currentTask.completed = !currentTask.completed;
 
-    localStorage.setItem(KEY, JSON.stringify(currentTask));//toggle hoke store ho jaega
-    toggleBell_icon(KEY);                                       //(line-no-62)
+    localStorage.setItem(normalizedKey, JSON.stringify(currentTask));//toggle hoke store ho jaega
+    // Update cache
+    alarmsCache.set(normalizedKey, currentTask);
+    toggleBell_icon(normalizedKey);                                       //(line-no-62)
 }
 
 //********************* Render List **********************************
@@ -91,7 +106,7 @@ function renderList() {
     for (let i = 0; i < localStorage.length; i++) {
         var pass = localStorage.getItem(localStorage.key(i));
         if (pass !== 'W' && pass !== 'F') {  // localStorage is storing data for IMDb also;
-            addToAlarmArray(JSON.parse(pass));  //(line-no-43) 
+            addToAlarmArray(JSON.parse(pass));  //(line-no-43)
         }
     }
 }
@@ -100,7 +115,10 @@ function handleClickListener(event) {
     const target = event.target;
 
     if (target.classList.contains('delete')) {
-        localStorage.removeItem(target.dataset.id);
+        const normalizedId = normalizeTime(target.dataset.id);
+        localStorage.removeItem(normalizedId);
+        // Sync cache
+        alarmsCache.delete(normalizedId);
         console.log("Alarm Has Been Successfully Deleted");
         renderList();                                         //(line-no-86)
         return;
@@ -114,9 +132,11 @@ function handleClickListener(event) {
 
 //**************** Check is alarm already exist ??? *********************
 function check_validity(task) {
-
-    if (localStorage.getItem(task.time) == null) {
-        localStorage.setItem(task.time, JSON.stringify(task));
+    const normalizedTimeStr = normalizeTime(task.time);
+    if (localStorage.getItem(normalizedTimeStr) == null) {
+        localStorage.setItem(normalizedTimeStr, JSON.stringify(task));
+        // Sync cache
+        alarmsCache.set(normalizedTimeStr, task);
         addToAlarmArray(task);                                      //(line-no-43)
         console.log("Alarm Has Been Added Successfully ");
     } else {
@@ -163,7 +183,10 @@ function initialising() {
     for (let i = n - 1; i >= 0; i--) {
         var pass = localStorage.getItem(localStorage.key(i));
         if (pass !== 'W' && pass !== 'F') {
-            addToAlarmArray(JSON.parse(pass));
+            const alarm = JSON.parse(pass);
+            // Populate cache for O(1) lookups
+            alarmsCache.set(normalizeTime(alarm.time), alarm);
+            addToAlarmArray(alarm);
         } //(line-no-43)
     }
 }
