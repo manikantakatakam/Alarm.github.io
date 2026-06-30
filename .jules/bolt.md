@@ -1,0 +1,3 @@
+## 2025-05-14 - Optimized Alarm Lookup & DOM Persistence
+**Learning:** High-frequency operations (1Hz) iterating over `localStorage` and performing `JSON.parse` create a significant performance bottleneck as the number of alarms grows. Synchronizing an in-memory `Map` cache (`alarmsCache`) with `localStorage` reduces lookup time from O(N) to O(1) and eliminates redundant parsing. Additionally, mutating `localStorage` (e.g., during normalization migration) while iterating over keys can lead to missed entries; collecting keys into an array first ensures a stable iteration.
+**Action:** Always implement a synchronized in-memory cache for high-frequency storage lookups and normalize keys to ensure cache hits. Collect keys before iterating if mutations are possible.
