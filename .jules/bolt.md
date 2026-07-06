@@ -1,0 +1,3 @@
+## 2025-05-14 - O(1) Alarm Lookup & DOM Optimization
+**Learning:** High-frequency loops (setInterval 1000ms) that iterate over localStorage and parse JSON are significant bottlenecks. O(N) iteration can be replaced by an in-memory Map (O(1)) for massive speedups. Additionally, full re-renders on simple deletions cause unnecessary layout thrashing.
+**Action:** Implement synchronized in-memory cache for storage-backed data accessed in high-frequency loops. Use direct DOM manipulation (e.g., `element.remove()`) for single-item deletions instead of full list re-renders. Use specific attribute selectors for O(1) element retrieval instead of iterating over class-based NodeLists.
